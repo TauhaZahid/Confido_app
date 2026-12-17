@@ -4,18 +4,63 @@ import 'package:confido/components/square_tile.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 
-class LogInPage extends StatelessWidget {
+class LogInPage extends StatefulWidget {
   LogInPage({super.key});
 
+  @override
+  State<LogInPage> createState() => _LogInPageState();
+}
+
+class _LogInPageState extends State<LogInPage> {
   // text editing controllers
   final emailController = TextEditingController();
+
   final passwordController = TextEditingController();
 
   // Sign In Method
   void signUserIn() async {
-    await FirebaseAuth.instance.signInWithEmailAndPassword(
-      email: emailController.text,
-      password: passwordController.text,
+    //SHOW LOADING CIRCLE
+    showDialog(
+      context: context,
+      builder: (context) {
+        return const Center(child: CircularProgressIndicator());
+      },
+    );
+    //TRY SIGN IN
+    try {
+      await FirebaseAuth.instance.signInWithEmailAndPassword(
+        email: emailController.text.trim(),
+        password: passwordController.text,
+      );
+
+      print('Login successful!');
+      Navigator.pop(context);
+    } on FirebaseAuthException catch (e) {
+      print('Firebase error: ${e.code}');
+      Navigator.pop(context);
+
+      if (e.code == 'user-not-found') {
+        wrongErrorMessage('No user found for that email');
+      } else if (e.code == 'wrong-password') {
+        wrongErrorMessage('Wrong password');
+      } else if (e.code == 'invalid-credential') {
+        wrongErrorMessage('Invalid email or password');
+      } else {
+        wrongErrorMessage('An authentication error occurred');
+      }
+    }
+
+    //POP THE LOADING CIRCLE
+
+  }
+
+  //WRONG ERROR MESSAGE
+  void wrongErrorMessage(String errorMessage) {
+    showDialog(
+      context: context,
+      builder: (context) {
+        return AlertDialog(title: Text(errorMessage));
+      },
     );
   }
 
